@@ -6,8 +6,7 @@
     <p class="mb-4">
       This is a free, open-source <span class="font-bold">GTO solver</span> —
       the same kind of brain the pros pay
-      <span class="line-through text-gray-500">$1,500</span>
-      <span class="font-bold">$0</span> for. It runs in your browser. No
+      <span class="line-through text-gray-500">hundreds</span> <span class="font-bold">$0</span> for. It runs in your browser. No
       download, no install, no upsell. Pull up a chair.
     </p>
 
