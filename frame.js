@@ -1,0 +1,1 @@
+!function(){var t=document.documentElement,e=!0;try{e=window.self!==window.top}catch(t){}if(e)t.classList.add("sv-framed");else{var c=!1;try{c=/(?:^|;\s*)lag_in_ck=[^;]+/.test(document.cookie||"")}catch(t){}try{c=c||!!localStorage.getItem("lag_in_ls")}catch(t){}c||location.replace("/gto-solver")}}();
