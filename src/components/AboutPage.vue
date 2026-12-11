@@ -52,30 +52,6 @@
       has a full walkthrough with pictures. Read it before you taxi out.
     </p>
 
-    <!-- AGPL disclosure - REQUIRED, do not remove -->
-    <h3 class="text-lg font-bold mt-6 mb-2">Credit & source code</h3>
-
-    <p class="mb-3">
-      The solver engine here is
-      <a href="https://github.com/b-inary/wasm-postflop" class="link font-semibold" target="_blank" rel="noopener">wasm-postflop</a>
-      by Wataru Inariba, released under the
-      <a href="https://www.gnu.org/licenses/agpl-3.0.html" class="link" target="_blank" rel="noopener">AGPL-3.0 license</a>.
-      We changed the wrapping (branding, look, wording and navigation), but the
-      math is his work, and it's brilliant.
-    </p>
-
-    <p class="mb-3">
-      Per the AGPL, the complete source for our modified version is publicly
-      available:
-      <a
-        href="https://github.com/matexpoker-max/lifesagambol-solver"
-        class="link font-semibold"
-        target="_blank"
-        rel="noopener"
-        >View source on GitHub</a>.
-      If you run the code, you can read the code. That's the deal.
-    </p>
-
     <!-- Limitations -->
     <h3 class="text-lg font-bold mt-6 mb-2">Things to know</h3>
 
@@ -99,6 +75,16 @@
 
     <p class="mt-8 text-sm text-gray-500 italic">
       If something's broken or confusing, the comedy was probably ours. Let us know.
+    </p>
+
+    <!-- AGPL notice: keep the credit, the license link and the source link -->
+    <p class="mt-6 text-xs text-gray-500 text-right">
+      Solving engine:
+      <a href="https://github.com/b-inary/wasm-postflop" class="link" target="_blank" rel="noopener">wasm-postflop</a>
+      by Wataru Inariba. The math is his work, and it's brilliant.
+      <a href="https://www.gnu.org/licenses/agpl-3.0.html" class="link" target="_blank" rel="noopener">AGPL-3.0</a>
+      &middot;
+      <a href="https://github.com/matexpoker-max/lifesagambol-solver" class="link" target="_blank" rel="noopener">Source code</a>
     </p>
   </div>
 </template>
