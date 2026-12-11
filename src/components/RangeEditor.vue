@@ -1,15 +1,21 @@
 <template>
   <div class="flex mt-1">
     <div class="shrink-0 ml-1">
-      <table class="shadow-md select-none snug" @mouseleave="dragEnd">
+      <table
+        class="shadow-md select-none snug touch-none"
+        @pointerdown="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="dragEnd"
+        @pointercancel="dragEnd"
+        @pointerleave="dragEnd"
+      >
         <tr v-for="row in 13" :key="row" class="h-9">
           <td
             v-for="col in 13"
             :key="col"
             class="relative w-[2.625rem] border border-black"
-            @mousedown="dragStart(row, col)"
-            @mouseup="dragEnd"
-            @mouseenter="mouseEnter(row, col)"
+            :data-row="row"
+            :data-col="col"
           >
             <div
               :class="
@@ -230,8 +236,14 @@ export default defineComponent({
       }
     };
 
+    // the cell under the pointer, so a finger can paint by sliding too
+    let lastCell = -1;
+    let lastX = 0;
+    let lastY = 0;
+
     const dragEnd = () => {
       draggingMode = "none";
+      lastCell = -1;
     };
 
     const mouseEnter = (row: number, col: number) => {
@@ -240,6 +252,49 @@ export default defineComponent({
       } else if (draggingMode === "disabling") {
         update(row, col, 0);
       }
+    };
+
+    const cellFromPoint = (x: number, y: number): [number, number] | null => {
+      const el = document.elementFromPoint(x, y);
+      const td = el ? el.closest("td[data-row]") : null;
+      if (!(td instanceof HTMLElement)) return null;
+      const row = Number(td.dataset.row);
+      const col = Number(td.dataset.col);
+      if (!(row >= 1 && row <= 13 && col >= 1 && col <= 13)) return null;
+      return [row, col];
+    };
+
+    const visit = (x: number, y: number) => {
+      const cell = cellFromPoint(x, y);
+      if (!cell) return;
+      const idx = cellIndex(cell[0], cell[1]);
+      if (idx === lastCell) return;
+      lastCell = idx;
+      mouseEnter(cell[0], cell[1]);
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      const cell = cellFromPoint(e.clientX, e.clientY);
+      if (!cell) return;
+      e.preventDefault();
+      lastCell = cellIndex(cell[0], cell[1]);
+      lastX = e.clientX;
+      lastY = e.clientY;
+      dragStart(cell[0], cell[1]);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (draggingMode === "none") return;
+      // a quick slide can jump over cells between two moves: walk the line
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 8));
+      for (let i = 1; i <= steps; i++) {
+        visit(lastX + (dx * i) / steps, lastY + (dy * i) / steps);
+      }
+      lastX = e.clientX;
+      lastY = e.clientY;
     };
 
     const onWeightChange = () => {
@@ -274,6 +329,8 @@ export default defineComponent({
       dragStart,
       dragEnd,
       mouseEnter,
+      onPointerDown,
+      onPointerMove,
       onWeightChange,
       clearRange,
       loadRange,
