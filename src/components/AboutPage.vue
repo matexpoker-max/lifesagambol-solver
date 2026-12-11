@@ -5,9 +5,9 @@
 
     <p class="mb-4">
       This is a <span class="font-bold">GTO solver</span>, the same kind of
-      brain the pros pay hundreds of dollars for (PioSOLVER sells for €450 to
-      €800 before tax). Here it's free. It runs in your browser. No download,
-      no install, no upsell. Pull up a chair.
+      brain the pros pay hundreds and even thousands of dollars for. Here it's
+      free. It runs in your browser. No download, no install, no upsell. Pull
+      up a chair.
     </p>
 
     <!-- The pun, briefly -->
