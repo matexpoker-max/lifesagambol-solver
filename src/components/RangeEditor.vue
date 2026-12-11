@@ -2,7 +2,9 @@
   <div class="flex mt-1">
     <div class="shrink-0 ml-1">
       <table
-        class="shadow-md select-none snug touch-none"
+        ref="grid"
+        class="shadow-md select-none snug touch-manipulation"
+        style="-webkit-touch-callout: none"
         @pointerdown="onPointerDown"
         @pointermove="onPointerMove"
         @pointerup="dragEnd"
@@ -123,7 +125,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, ref } from "vue";
+import { defineComponent, onBeforeUnmount, onMounted, ref } from "vue";
 import { useConfigStore } from "../store";
 import { ranks, rankPat } from "../utils";
 import { RangeManager } from "../../pkg/range/range";
@@ -236,7 +238,12 @@ export default defineComponent({
       }
     };
 
-    // the cell under the pointer, so a finger can paint by sliding too
+    // The cell under the pointer, so painting can follow any pointer.
+    // A mouse or a pen paints as soon as it is pressed. A finger paints after
+    // it has been held still for a moment; a quick swipe scrolls as usual, and
+    // a tap fills or empties one hand.
+    const HOLD_MS = 220;
+    const SLOP = 10;
     let lastCell = -1;
     let lastX = 0;
     let lastY = 0;
@@ -273,29 +280,124 @@ export default defineComponent({
       mouseEnter(cell[0], cell[1]);
     };
 
-    const onPointerDown = (e: PointerEvent) => {
-      if (e.pointerType === "mouse" && e.button !== 0) return;
-      const cell = cellFromPoint(e.clientX, e.clientY);
-      if (!cell) return;
-      e.preventDefault();
+    const begin = (x: number, y: number) => {
+      const cell = cellFromPoint(x, y);
+      if (!cell) return false;
       lastCell = cellIndex(cell[0], cell[1]);
-      lastX = e.clientX;
-      lastY = e.clientY;
+      lastX = x;
+      lastY = y;
       dragStart(cell[0], cell[1]);
+      return true;
     };
 
-    const onPointerMove = (e: PointerEvent) => {
-      if (draggingMode === "none") return;
-      // a quick slide can jump over cells between two moves: walk the line
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
+    // a quick slide can jump over cells between two moves: walk the line
+    const walk = (x: number, y: number) => {
+      const dx = x - lastX;
+      const dy = y - lastY;
       const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 8));
       for (let i = 1; i <= steps; i++) {
         visit(lastX + (dx * i) / steps, lastY + (dy * i) / steps);
       }
-      lastX = e.clientX;
-      lastY = e.clientY;
+      lastX = x;
+      lastY = y;
     };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      if (e.button !== 0) return;
+      if (begin(e.clientX, e.clientY)) e.preventDefault();
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch" || draggingMode === "none") return;
+      walk(e.clientX, e.clientY);
+    };
+
+    const grid = ref<HTMLTableElement | null>(null);
+    let touchId: number | null = null;
+    let holdTimer = 0;
+    let painting = false;
+    let startX = 0;
+    let startY = 0;
+
+    const findTouch = (list: TouchList) => {
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].identifier === touchId) return list[i];
+      }
+      return null;
+    };
+
+    const stopTouch = () => {
+      window.clearTimeout(holdTimer);
+      if (painting) dragEnd();
+      touchId = null;
+      painting = false;
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) {
+        stopTouch();
+        return;
+      }
+      const t = e.touches[0];
+      if ((t as Touch & { touchType?: string }).touchType === "stylus") return;
+      if (!cellFromPoint(t.clientX, t.clientY)) return;
+      stopTouch();
+      touchId = t.identifier;
+      startX = t.clientX;
+      startY = t.clientY;
+      holdTimer = window.setTimeout(() => {
+        if (touchId === null) return;
+        painting = begin(startX, startY);
+      }, HOLD_MS);
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (touchId === null) return;
+      const t = findTouch(e.changedTouches);
+      if (!t) return;
+      if (painting) {
+        if (e.cancelable) e.preventDefault();
+        walk(t.clientX, t.clientY);
+      } else if (Math.hypot(t.clientX - startX, t.clientY - startY) > SLOP) {
+        // a swipe: the page scrolls
+        stopTouch();
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (touchId === null) return;
+      if (!findTouch(e.changedTouches)) return;
+      window.clearTimeout(holdTimer);
+      if (painting) {
+        dragEnd();
+      } else if (begin(startX, startY)) {
+        // a tap fills or empties one hand
+        dragEnd();
+      }
+      if (e.cancelable) e.preventDefault();
+      touchId = null;
+      painting = false;
+    };
+
+    onMounted(() => {
+      const el = grid.value;
+      if (!el) return;
+      el.addEventListener("touchstart", onTouchStart, { passive: true });
+      el.addEventListener("touchmove", onTouchMove, { passive: false });
+      el.addEventListener("touchend", onTouchEnd, { passive: false });
+      el.addEventListener("touchcancel", stopTouch);
+    });
+
+    onBeforeUnmount(() => {
+      const el = grid.value;
+      if (!el) return;
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", stopTouch);
+      window.clearTimeout(holdTimer);
+    });
 
     const onWeightChange = () => {
       weight.value = Math.round(Math.max(0, Math.min(100, weight.value)));
@@ -331,6 +433,7 @@ export default defineComponent({
       mouseEnter,
       onPointerDown,
       onPointerMove,
+      grid,
       onWeightChange,
       clearRange,
       loadRange,
