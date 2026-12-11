@@ -24,6 +24,7 @@ module.exports = {
       {
         test: /\.vue$/,
         loader: "vue-loader",
+        options: { compilerOptions: { comments: false } },
       },
       {
         test: /\.css$/,

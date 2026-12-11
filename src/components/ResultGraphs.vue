@@ -87,6 +87,8 @@ Chart.register(
   Tooltip
 );
 
+Chart.defaults.color = "#a4aba7";
+Chart.defaults.borderColor = "rgba(255, 255, 255, 0.1)";
 Chart.defaults.font.size = 14;
 Chart.defaults.font.family =
   "system-ui, 'Noto Sans', 'Open Sans', Roboto, sans-serif";
@@ -309,7 +311,7 @@ export default defineComponent({
           legend: {
             labels: {
               font: { size: 16 },
-              color: "rgba(0, 0, 0, 0.9)",
+              color: "rgba(243, 245, 244, 0.9)",
               boxHeight: 12,
             },
           },
@@ -373,7 +375,7 @@ export default defineComponent({
         ctx.moveTo(x, chart.scales.y.top);
         ctx.lineTo(x, chart.scales.y.bottom);
         ctx.lineWidth = 1;
-        ctx.strokeStyle = "rgba(0, 0, 0, 0.9)";
+        ctx.strokeStyle = "rgba(243, 245, 244, 0.9)";
         ctx.stroke();
         ctx.restore();
       },

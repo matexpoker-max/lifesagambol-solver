@@ -1,6 +1,6 @@
 # Lifes a Gambol — Solver
 
-The free GTO poker solver behind **[solver.lifesagambol.com](https://solver.lifesagambol.com)**.
+The free GTO poker solver on **[lifesagambol.com/gto-solver](https://lifesagambol.com/gto-solver)**.
 
 ## What this is
 
@@ -12,7 +12,7 @@ This project inherits AGPL-3.0 from upstream. In practical terms:
 
 - You're free to use, modify, and redistribute it.
 - If you run a modified version on a website that other people can use, you have to make your modified source publicly available.
-- That's why this repository is public — it's the source for the version running at `solver.lifesagambol.com`.
+- That's why this repository is public — it's the source for the version running at `lifesagambol.com/gto-solver`.
 
 See [`LICENSE`](./LICENSE) for the full text.
 
@@ -30,13 +30,25 @@ Unchanged:
 
 - **`rust/`** — solver engine (entire CFR algorithm)
 - **`src/components/`** — all other Vue components (RangeEditor, BoardSelector, TreeConfig, RunSolver, ResultViewer, ResultTable, etc.)
-- **`webpack.config.js`**, **`tailwind.config.js`**, **`postcss.config.js`** — build config
+- **`tailwind.config.js`**, **`postcss.config.js`** — build config
 - **`public/_headers`** — required Cross-Origin-Isolation headers for SharedArrayBuffer
 
 Added:
 
 - **`build.sh`** — Cloudflare Pages build script (installs Rust toolchain + builds)
 - **`SETUP.md`** — deployment guide
+
+## Changes of 10 December 2026
+
+The solver now sits inside the GTO Solver page of lifesagambol.com, in the site's dark look.
+
+- **`src/dark.css`** (imported in `src/index.ts`): the dark look of lifesagambol.com (black, graphite and gold). Card faces keep their white and four colors.
+- **`src/components/ResultChance.vue`**, **`src/components/ResultGraphs.vue`**: chart text, grid lines, titles and the spade bars are light, for the dark background.
+- **`src/components/NavBar.vue`**: the back link goes to the GTO Solver page and is hidden while the solver is shown inside that page.
+- **`src/components/AboutPage.vue`**: wording, and accurate notes on threads, memory and screen size.
+- **`public/frame.js`**: marks the solver when it is shown inside the page. Opened on its own without a lifesagambol.com sign-in, it goes to the GTO Solver page.
+- **`index.html`**: page title, `noindex`, and the GTO Solver page as the canonical address.
+- **`webpack.config.js`**: template comments are left out of the build.
 
 ## Deploying
 

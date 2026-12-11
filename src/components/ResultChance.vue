@@ -85,6 +85,8 @@ Chart.register(
   Tooltip
 );
 
+Chart.defaults.color = "#a4aba7";
+Chart.defaults.borderColor = "rgba(255, 255, 255, 0.1)";
 Chart.defaults.font.size = 14;
 Chart.defaults.font.family =
   "system-ui, 'Noto Sans', 'Open Sans', Roboto, sans-serif";
@@ -94,8 +96,8 @@ const labels = [...ranks].reverse();
 const green600 = "#16a34a";
 const blue600 = "#2563eb";
 const pink600 = "#db2777";
-const black = "#000000";
-const suitColor = [green600, blue600, pink600, black];
+const spade = "#d1d5db";
+const suitColor = [green600, blue600, pink600, spade];
 
 export default defineComponent({
   components: {
@@ -253,7 +255,7 @@ export default defineComponent({
             display: true,
             text: titleText,
             font: { size: 16, weight: "normal" },
-            color: "rgba(0, 0, 0, 0.9)",
+            color: "rgba(243, 245, 244, 0.9)",
           },
           legend: {
             display: false,

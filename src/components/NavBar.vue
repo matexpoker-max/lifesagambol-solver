@@ -5,9 +5,9 @@
     <div class="flex relative w-full">
       <div class="flex items-center z-10">
         <a
-          href="https://lifesagambol.com"
-          class="flex items-center px-3 h-full font-semibold hover:bg-slate-700 transition-colors"
-          title="Back to Lifes a Gambol"
+          href="/gto-solver"
+          class="sv-back flex items-center px-3 h-full font-semibold hover:bg-slate-700 transition-colors"
+          title="Back to the GTO Solver page"
         >
           <span class="mr-2 text-blue-200">←</span>
           <span class="text-lg">Lifes a Gambol</span>
