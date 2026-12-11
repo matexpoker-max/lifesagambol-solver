@@ -242,7 +242,7 @@ export default defineComponent({
     // A mouse or a pen paints as soon as it is pressed. A finger paints after
     // it has been held still for a moment; a quick swipe scrolls as usual, and
     // a tap fills or empties one hand.
-    const HOLD_MS = 220;
+    const HOLD_MS = 300;
     const SLOP = 10;
     let lastCell = -1;
     let lastX = 0;
@@ -332,6 +332,12 @@ export default defineComponent({
       if (painting) dragEnd();
       touchId = null;
       painting = false;
+      document.removeEventListener("scroll", onScroll, true);
+    };
+
+    // the page or a panel scrolled under the finger: it was a swipe
+    const onScroll = () => {
+      if (touchId !== null && !painting) stopTouch();
     };
 
     const onTouchStart = (e: TouchEvent) => {
@@ -346,6 +352,7 @@ export default defineComponent({
       touchId = t.identifier;
       startX = t.clientX;
       startY = t.clientY;
+      document.addEventListener("scroll", onScroll, true);
       holdTimer = window.setTimeout(() => {
         if (touchId === null) return;
         painting = begin(startX, startY);
@@ -367,17 +374,22 @@ export default defineComponent({
 
     const onTouchEnd = (e: TouchEvent) => {
       if (touchId === null) return;
-      if (!findTouch(e.changedTouches)) return;
+      const t = findTouch(e.changedTouches);
+      if (!t) return;
       window.clearTimeout(holdTimer);
+      const still =
+        Math.hypot(t.clientX - startX, t.clientY - startY) <= SLOP;
       if (painting) {
         dragEnd();
-      } else if (begin(startX, startY)) {
+        if (e.cancelable) e.preventDefault();
+      } else if (still && begin(startX, startY)) {
         // a tap fills or empties one hand
         dragEnd();
+        if (e.cancelable) e.preventDefault();
       }
-      if (e.cancelable) e.preventDefault();
       touchId = null;
       painting = false;
+      document.removeEventListener("scroll", onScroll, true);
     };
 
     onMounted(() => {
