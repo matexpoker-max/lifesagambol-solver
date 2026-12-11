@@ -1,5 +1,6 @@
 import Dexie, { Table } from "dexie";
 import { ConfigValue1, migrateConfig1to2 } from "./db-migration";
+import { Snapshot, STORES, cleanRows, sameRows } from "./sync-merge";
 
 export type DbItem = {
   id?: number;
@@ -52,6 +53,22 @@ class WASMPostflopDB extends Dexie {
 
 const db = new WASMPostflopDB();
 
+// told after every save, rename or delete made in this tab
+let changeHook: (store: string) => void = () => undefined;
+export const onLocalChange = (fn: (store: string) => void) => {
+  changeHook = fn;
+};
+const done = (store: string, ok: boolean) => {
+  if (ok) {
+    try {
+      changeHook(store);
+    } catch {
+      /* ignore */
+    }
+  }
+  return ok;
+};
+
 const makeParent = (item: DbItem | DbGroup) => {
   if (item.name3 !== "") {
     return { ...item, name3: "", isGroup: 1 };
@@ -84,7 +101,7 @@ export const addItem = async (store: string, item: DbItem) => {
   try {
     const table = db.table(store);
 
-    return await db.transaction("rw", table, async () => {
+    return done(store, await db.transaction("rw", table, async () => {
       // duplicate check
       const count = await table
         .where("[name0+name1+name2+name3]")
@@ -110,7 +127,7 @@ export const addItem = async (store: string, item: DbItem) => {
       await table.add(item);
 
       return true;
-    });
+    }));
   } catch {
     return false;
   }
@@ -120,7 +137,7 @@ export const overwriteItem = async (store: string, item: DbItem) => {
   try {
     const table = db.table(store);
 
-    return await db.transaction("rw", table, async () => {
+    return done(store, await db.transaction("rw", table, async () => {
       // get collection
       const collection = table
         .where("[name0+name1+name2+name3+isGroup]")
@@ -133,7 +150,7 @@ export const overwriteItem = async (store: string, item: DbItem) => {
 
       // update
       return (await collection.modify({ value: item.value })) === 1;
-    });
+    }));
   } catch {
     return false;
   }
@@ -147,7 +164,7 @@ export const renameItem = async (
   try {
     const table = db.table(store);
 
-    return await db.transaction("rw", table, async () => {
+    return done(store, await db.transaction("rw", table, async () => {
       const renamed = makeRenamed(item, newName);
 
       // duplicate check
@@ -178,7 +195,7 @@ export const renameItem = async (
 
       // update
       return (await table.where(index).equals(key).modify(modifier)) > 0;
-    });
+    }));
   } catch {
     return false;
   }
@@ -192,7 +209,7 @@ export const addGroup = async (store: string, group: DbGroup) => {
   try {
     const table = db.table(store);
 
-    return await db.transaction("rw", table, async () => {
+    return done(store, await db.transaction("rw", table, async () => {
       // duplicate check
       const count = await table
         .where("[name0+name1+name2+name3]")
@@ -218,7 +235,7 @@ export const addGroup = async (store: string, group: DbGroup) => {
       await table.add(group);
 
       return true;
-    });
+    }));
   } catch {
     return false;
   }
@@ -228,7 +245,7 @@ export const deleteItem = async (store: string, item: DbItem | DbGroup) => {
   try {
     const table = db.table(store);
 
-    return await db.transaction("rw", table, async () => {
+    return done(store, await db.transaction("rw", table, async () => {
       if (item.isGroup) {
         // check if exists
         const count = await table
@@ -262,7 +279,7 @@ export const deleteItem = async (store: string, item: DbItem | DbGroup) => {
         // delete
         return (await collection.delete()) === 1;
       }
-    });
+    }));
   } catch {
     return false;
   }
@@ -272,10 +289,35 @@ export const bulkAdd = async (store: string, items: (DbItem | DbGroup)[]) => {
   try {
     const table = db.table(store);
 
-    return await db.transaction("rw", table, async () => {
+    return done(store, await db.transaction("rw", table, async () => {
       // insert
       await table.bulkAdd(items);
 
+      return true;
+    }));
+  } catch {
+    return false;
+  }
+};
+
+export const getRows = async (store: string) =>
+  (await db.table(store).toArray()) as (DbItem | DbGroup)[];
+
+// replace both lists at once, but only if they still hold what was read
+export const replaceAllIfSame = async (expected: Snapshot, next: Snapshot) => {
+  try {
+    const tables = STORES.map((st) => db.table(st));
+    return await db.transaction("rw", tables, async () => {
+      for (const st of STORES) {
+        const cur = cleanRows(await db.table(st).toArray());
+        if (!sameRows(cur, expected[st])) return false;
+      }
+      for (const st of STORES) {
+        if (!sameRows(expected[st], next[st])) {
+          await db.table(st).clear();
+          await db.table(st).bulkAdd(next[st] as (DbItem | DbGroup)[]);
+        }
+      }
       return true;
     });
   } catch {

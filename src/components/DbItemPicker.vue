@@ -457,6 +457,9 @@
     </div>
   </div>
 
+  <div v-if="syncLine" class="mt-3 text-xs text-gray-500">
+    {{ syncLine }}
+  </div>
   <div
     v-if="importError !== ''"
     class="flex flex-col mt-4 px-2 py-1 text-red-500 bg-red-50 border-2 border-red-600 rounded-md font-semibold"
@@ -477,6 +480,7 @@
 <script lang="ts">
 import { computed, defineComponent, nextTick, ref } from "vue";
 import * as Db from "../db";
+import { syncState } from "../sync";
 
 import { XMarkIcon } from "@heroicons/vue/20/solid";
 
@@ -615,6 +619,22 @@ export default defineComponent({
 
   setup(props, context) {
     const data = ref<(Item | Group)[]>([]);
+
+    const syncLine = computed(() => {
+      if (data.value.length === 0) return "";
+      switch (syncState.value) {
+        case "account":
+          return "✓ Saved to your account";
+        case "saving":
+          return "Saving to your account…";
+        case "retry":
+          return "Saved in this browser. Your account copy will update as soon as it can.";
+        case "browser":
+          return "Saved in this browser. Your account copy updates whenever the GTO Solver page is open.";
+        default:
+          return "";
+      }
+    });
     const selectedValue = ref(false as false | string);
 
     const selectedItem = computed(() => {
@@ -738,8 +758,8 @@ export default defineComponent({
         if (message.path.length > 1) {
           selectedValue.value = JSON.stringify(message.path.slice(0, -1));
           if (selectedItem.value === null) {
-            errorOccured.value = true;
             selectedValue.value = false;
+            await loadData();
             return;
           }
         } else {
@@ -753,8 +773,8 @@ export default defineComponent({
         // overwrite item
         selectedValue.value = pathStr;
         if (selectedItem.value === null) {
-          errorOccured.value = true;
           selectedValue.value = false;
+          await loadData();
           return;
         }
         await addOrOverwriteItem(message.value);
@@ -762,8 +782,8 @@ export default defineComponent({
         // rename item
         selectedValue.value = pathStr;
         if (selectedItem.value === null) {
-          errorOccured.value = true;
           selectedValue.value = false;
+          await loadData();
           return;
         }
         await tryRename(selectedItem.value.item, message.newName);
@@ -772,8 +792,8 @@ export default defineComponent({
         if (message.path.length > 1) {
           selectedValue.value = JSON.stringify(message.path.slice(0, -1));
           if (selectedItem.value === null) {
-            errorOccured.value = true;
             selectedValue.value = false;
+            await loadData();
             return;
           }
         } else {
@@ -784,8 +804,8 @@ export default defineComponent({
         // delete item
         selectedValue.value = pathStr;
         if (selectedItem.value === null) {
-          errorOccured.value = true;
           selectedValue.value = false;
+          await loadData();
           return;
         }
         await deleteItem(false);
@@ -1353,6 +1373,7 @@ export default defineComponent({
       exportJsonButton,
       importJson,
       exportJson,
+      syncLine,
     };
   },
 });
